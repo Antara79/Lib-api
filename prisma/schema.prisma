@@ -1,0 +1,119 @@
+// prisma/schema.prisma
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  LIBRARIAN
+  CUSTOMER
+}
+
+enum CartStatus {
+  OPEN
+  CHECKED_OUT
+}
+
+model User {
+  id         String   @id @default(cuid())
+  email      String   @unique
+  password   String   // bcrypt hash
+  role       Role     @default(CUSTOMER)
+  createdAt  DateTime @default(now())
+
+  carts      Cart[]
+  issues     Issue[]
+  savedItems SavedItem[]
+
+  @@map("users")
+}
+
+model Book {
+  id            String   @id @default(cuid())
+  title         String
+  author        String
+  ISBN          String   @unique
+  price         Int      // store cents: e.g. 1999 = ₹19.99 (avoids float bugs)
+  coverImageUrl String?
+  isDeleted     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  cartItems   CartItem[]
+  issueItems  IssueItem[]
+  savedBy     SavedItem[]
+
+  @@index([author])
+  @@map("books")
+}
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String
+  status    CartStatus @default(OPEN)
+  createdAt DateTime   @default(now())
+
+  user   User      @relation(fields: [userId], references: [id])
+  items  CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id      String @id @default(cuid())
+  cartId  String
+  bookId  String
+  qty     Int
+
+  cart Cart @relation(fields: [cartId], references: [id])
+  book Book @relation(fields: [bookId], references: [id])
+
+  @@unique([cartId, bookId]) // one row per book in a cart
+  @@map("cart_items")
+}
+
+model Issue {
+  id         String   @id @default(cuid())
+  userId     String
+  issueDate  DateTime @default(now())
+  returnDate DateTime
+  totalCents Int
+  closedAt   DateTime?        // <-- add this line
+
+  user  User       @relation(fields: [userId], references: [id])
+  items IssueItem[]
+
+  @@map("issues")
+}
+
+
+model IssueItem {
+  id                String @id @default(cuid())
+  issueId           String
+  bookId            String
+  qty               Int
+  priceCentsAtIssue Int
+
+  issue Issue @relation(fields: [issueId], references: [id])
+  book  Book  @relation(fields: [bookId], references: [id])
+
+  @@index([bookId]) // used for “most/least issued” report
+  @@map("issue_items")
+}
+
+model SavedItem {
+  id        String   @id @default(cuid())
+  userId    String
+  bookId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+  book Book @relation(fields: [bookId], references: [id])
+
+  @@unique([userId, bookId]) // can’t save same book twice
+  @@map("saved_items")
+}

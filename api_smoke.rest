@@ -1,0 +1,119 @@
+@libToken = 
+@custToken = 
+@bookId = 
+@issueId = 
+
+### ---------------------------
+### Librarian login
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "librarian@example.com",
+  "password": "password123"
+}
+
+### Customer login (Alice)
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "alice@example.com",
+  "password": "password123"
+}
+
+### ---------------------------
+### Librarian book CRUD
+POST http://localhost:3000/api/books
+Content-Type: application/json
+Authorization: Bearer {{libToken}}
+
+{
+  "title": "Clean Code",
+  "author": "Robert C. Martin",
+  "ISBN": "9780132350884",
+  "price": 4999,
+  "coverImageUrl": ""
+}
+
+GET http://localhost:3000/api/books
+Authorization: Bearer {{libToken}}
+
+### Update book
+PATCH http://localhost:3000/api/books/{{bookId}}
+Content-Type: application/json
+Authorization: Bearer {{libToken}}
+
+{
+  "price": 4599
+}
+
+### Delete book
+DELETE http://localhost:3000/api/books/{{bookId}}
+Authorization: Bearer {{libToken}}
+
+### ---------------------------
+### Customer cart
+GET http://localhost:3000/api/cart
+Authorization: Bearer {{custToken}}
+
+POST http://localhost:3000/api/cart
+Content-Type: application/json
+Authorization: Bearer {{custToken}}
+
+{
+  "bookId": "{{bookId}}",
+  "qty": 2
+}
+
+PATCH http://localhost:3000/api/cart/{{bookId}}
+Content-Type: application/json
+Authorization: Bearer {{custToken}}
+
+{
+  "qty": 3
+}
+
+DELETE http://localhost:3000/api/cart/{{bookId}}
+Authorization: Bearer {{custToken}}
+
+POST http://localhost:3000/api/cart/checkout
+Authorization: Bearer {{custToken}}
+
+### ---------------------------
+### Customer saved items
+POST http://localhost:3000/api/saved
+Content-Type: application/json
+Authorization: Bearer {{custToken}}
+
+{
+  "bookId": "{{bookId}}"
+}
+
+GET http://localhost:3000/api/saved
+Authorization: Bearer {{custToken}}
+
+DELETE http://localhost:3000/api/saved/{{bookId}}
+Authorization: Bearer {{custToken}}
+
+### ---------------------------
+### Issues (borrowed books)
+GET http://localhost:3000/api/issues/mine
+Authorization: Bearer {{custToken}}
+
+GET http://localhost:3000/api/issues/{{issueId}}
+Authorization: Bearer {{custToken}}
+
+POST http://localhost:3000/api/issues/{{issueId}}/return
+Authorization: Bearer {{custToken}}
+
+### ---------------------------
+### Admin reports
+GET http://localhost:3000/api/admin/stats
+Authorization: Bearer {{libToken}}
+
+GET http://localhost:3000/api/admin/reports/most-issued
+Authorization: Bearer {{libToken}}
+
+GET http://localhost:3000/api/admin/reports/least-issued
+Authorization: Bearer {{libToken}}
